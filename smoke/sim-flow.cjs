@@ -1092,7 +1092,7 @@ const countCards = (html, marker) => (html.match(new RegExp(marker.replace(/[.*+
   let diagView = await h({ action: '', fields: {}, state: null, root: ROOT, session: 's-retry-ok' })
   check('流镜工具栏提供诊断快照按钮', diagView.html.includes('data-flow-diagnostic="1"') && diagView.html.includes('诊断快照'))
   let diag = await h({ action: 'fdiagnostic', fields: {}, state: diagView.state, root: ROOT, session: 's-retry-ok' })
-  check('fdiagnostic 返回 schema v2 诊断快照', diag.ok && diag.flowDiagnostic && diag.flowDiagnostic.schema === 'flowglass-diagnostic/2' && diag.flowDiagnostic.version === '0.8.0')
+  check('fdiagnostic 返回 schema v2 诊断快照', diag.ok && diag.flowDiagnostic && diag.flowDiagnostic.schema === 'flowglass-diagnostic/2' && diag.flowDiagnostic.version === '0.8.1')
   check('诊断快照带完整性摘要和范围声明', /^[0-9a-f]{8}$/.test(diag.flowDiagnostic.integrity.hash) && diag.flowDiagnostic.integrity.algorithm === 'fnv1a-32' && diag.flowDiagnostic.scope.includes('当前会话'))
   check('诊断快照保留重试链与起跳时间', diag.flowDiagnostic.nodes.some((n) => Array.isArray(n.retries) && n.retries.length >= 1 && n.retries[0].delayMs === 500 && n.retries[0].startedAt === 7521))
   let mainView = await h({ action: '', fields: {}, state: null, root: ROOT, session: 's-main' })

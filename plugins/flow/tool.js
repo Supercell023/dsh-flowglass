@@ -2112,7 +2112,7 @@ return {
 
     // ---- 诊断快照 v2 / 用量账本：只读、默认遮蔽、可校验；不参与任何自动执行 ----
     const FLOW_DIAGNOSTIC_SCHEMA = 'flowglass-diagnostic/2'
-    const FLOW_DIAGNOSTIC_VERSION = '0.8.0'
+    const FLOW_DIAGNOSTIC_VERSION = '0.8.1'
     const FLOW_LEDGER_SCHEMA = 'flowglass-ledger/1'
     const numericUsageOf = (usage) => {
       const out = {}

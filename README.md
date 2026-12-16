@@ -4,7 +4,7 @@
 
 ![Flowglass UX 改造：并发任务概览（脱敏 fixture）](docs/screenshots/flowglass-ux-overview-1440.png)
 
-Flowglass 是本仓库的默认产品和默认构建目标，当前版本 `0.8.0`（基于上游 `0.7.4` 的 DSH 0.3 兼容与诊断增强 fork）。它是原生静态 Host/Client 插件，不使用 `dynamicCordisRunner`，也不产生 `dyn/*`。0.7.0 同步重构并发布了独立的原生静态 `dsh-dynamic-toolbox`，各工具以可拆分的 Host feature 直接挂载。
+Flowglass 是本仓库的默认产品和默认构建目标，当前版本 `0.8.1`（基于上游 `0.7.4` 的 DSH 0.3 兼容与诊断增强 fork）。它是原生静态 Host/Client 插件，不使用 `dynamicCordisRunner`，也不产生 `dyn/*`。0.7.0 同步重构并发布了独立的原生静态 `dsh-dynamic-toolbox`，各工具以可拆分的 Host feature 直接挂载。
 
 上图来自真实源码与脱敏 fixture。源码能力、验证范围和真实宿主验收见 [实施记录](docs/flowglass-ux-implementation.md)；离线测试与性能基线见 [基线记录](docs/flowglass-ux-baseline.md)。下面折叠区的既有产品截图来自改造前版本。
 
@@ -27,17 +27,17 @@ Flowglass 是本仓库的默认产品和默认构建目标，当前版本 `0.8.0
 
 ## 安装
 
-0.8.0 面向 DeepSeek Harness `0.3.0-rc.2`：更新 `engines.dsh` 与 React 18/19 peer 声明，补上 v2 诊断快照与会话账本。旧的 `0.2.0-rc.2` / `0.1.7-alpha.2` 运行面仍保留历史 peer 范围，但不再作为本 fork 的主测试目标；使用 DSH 0.2 时请继续用上游 `0.7.4`。
+0.8.1 面向 DeepSeek Harness `0.3.0-rc.2`：更新 `engines.dsh` 与 React 18/19 peer 声明，补上 v2 诊断快照与会话账本。旧的 `0.2.0-rc.2` / `0.1.7-alpha.2` 运行面仍保留历史 peer 范围，但不再作为本 fork 的主测试目标；使用 DSH 0.2 时请继续用上游 `0.7.4`。
 
 使用 DSH `0.2.0-rc.2` 时，请安装 `dsh-flowglass@0.7.4` 或更新版本；`0.7.3` 的 peer 声明会被 rc.2 拒绝。
 
-### 从本 fork 安装 0.8.0（GitHub Release）
+### 从本 fork 安装 0.8.1（GitHub Release）
 
 ```text
-github:Supercell023/dsh-flowglass#v0.8.0
+github:Supercell023/dsh-flowglass#v0.8.1
 ```
 
-在 Harness「插件 → 添加插件」里输入上面的 GitHub 规格，安装后按宿主提示启用/批准。0.8.0 尚未发布到 npm；下面带 npm 包名的旧示例代表上游 0.7.x 的安装方式。
+在 Harness「插件 → 添加插件」里输入上面的 GitHub 规格，安装后按宿主提示启用/批准。0.8.x 尚未发布到 npm；下面带 npm 包名的旧示例代表上游 0.7.x 的安装方式。
 
 ### 方式一：Harness 插件管理器（推荐）
 
@@ -89,7 +89,7 @@ dsh plugin --profile web remove dsh-flowglass
 - 支持声明式工具显示规则：Git、GitHub CLI、pnpm、npm、DSH、Python 默认随包提供。
 - 支持已加载 / 全会话查找、类型和状态筛选、失败关注入口，以及带备注的本地节点标记。
 - 只读事件回放不会执行命令；支持预览后下载当前可见节点的 JSON 诊断摘要或 SVG 节点快照，默认不含正文。
-- 0.8.0 增加「诊断快照」v2：按节点导出结构化参数/结果/状态/重试链/可选 usage，自动遮蔽私钥、JWT、Bearer、API key、密码赋值、邮箱与手机号，并附带 `flowglass-ledger/1` 会话账本和 FNV-1a 完整性摘要。旧版「导出」格式保持不变。
+- 0.8.x 增加「诊断快照」v2：按节点导出结构化参数/结果/状态/重试链/可选 usage，自动遮蔽私钥、JWT、Bearer、API key、密码赋值、邮箱与手机号，并附带 `flowglass-ledger/1` 会话账本和 FNV-1a 完整性摘要。旧版「导出」格式保持不变。
 
 ### 并发任务
 

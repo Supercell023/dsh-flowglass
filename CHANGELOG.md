@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1 - 2026-12-17
+
+- 修复 0.8.0 的 GitHub 打包遗漏：将重新构建的 `flowglass/lib` 与 `flowglass/package.json` 回填进仓库根包，并同步根 `package.json` 的 `engines.dsh`、0.3 peer 与 React 18/19 声明；`flowglass-diagnostic/2` 的生成器版本更新为 0.8.1。
+- 0.8.0 的源码功能不变（见下）。从 GitHub tag 安装请使用 `v0.8.1`；`v0.8.0` 因根包仍带旧 peer 声明和旧构建产物不再使用。
+
 ## 0.8.0 - 2026-12-17
 
 - 适配 DeepSeek Harness `0.3.0-rc.2`：peer 依赖增加 `>=0.3.0-rc.2 <0.4.0-0`（typert-protocol / client-ui-primitives），声明 `engines.dsh`，React peer 允许 19；在 DSH 0.3.0-rc.2 宿主中重新构建并验证。
