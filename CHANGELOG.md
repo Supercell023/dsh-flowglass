@@ -3,7 +3,8 @@
 ## 0.8.1 - 2026-12-17
 
 - 修复 0.8.0 的 GitHub 打包遗漏：将重新构建的 `flowglass/lib` 与 `flowglass/package.json` 回填进仓库根包，并同步根 `package.json` 的 `engines.dsh`、0.3 peer 与 React 18/19 声明；`flowglass-diagnostic/2` 的生成器版本更新为 0.8.1。
-- 0.8.0 的源码功能不变（见下）。从 GitHub tag 安装请使用 `v0.8.1`；`v0.8.0` 因根包仍带旧 peer 声明和旧构建产物不再使用。
+- 0.8.0 的源码功能不变（见下）。`v0.8.0` 因根包仍带旧 peer 声明和旧构建产物已撤回，不再使用。
+- 安装方式修正：DSH 0.3.0-rc.2 的插件管理器实测用 `github:Supercell023/dsh-flowglass#v0.8.1` 安装时缺少 `lib/index.js`（`failed to import: ENOENT`）；请下载 Release 资产 `dsh-flowglass-0.8.1.tgz` 后作为本地 tarball 安装（已在本机 DSH 0.3.0-rc.2 验证加载成功）。
 
 ## 0.8.0 - 2026-12-17
 

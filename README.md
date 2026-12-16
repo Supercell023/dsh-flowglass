@@ -31,39 +31,36 @@ Flowglass 是本仓库的默认产品和默认构建目标，当前版本 `0.8.1
 
 使用 DSH `0.2.0-rc.2` 时，请安装 `dsh-flowglass@0.7.4` 或更新版本；`0.7.3` 的 peer 声明会被 rc.2 拒绝。
 
-### 从本 fork 安装 0.8.1（GitHub Release）
+### 从本 fork 安装 0.8.1（GitHub Release tarball）
 
-```text
-github:Supercell023/dsh-flowglass#v0.8.1
-```
+1. 打开 [v0.8.1 Release](https://github.com/Supercell023/dsh-flowglass/releases/tag/v0.8.1)，下载资产 [`dsh-flowglass-0.8.1.tgz`](https://github.com/Supercell023/dsh-flowglass/releases/download/v0.8.1/dsh-flowglass-0.8.1.tgz)。
+2. 在 Harness「插件 → 添加插件」选择这个本地 tarball，安装后按宿主提示启用/批准。
 
-在 Harness「插件 → 添加插件」里输入上面的 GitHub 规格，安装后按宿主提示启用/批准。0.8.x 尚未发布到 npm；下面带 npm 包名的旧示例代表上游 0.7.x 的安装方式。
+> DSH 0.3.0-rc.2 的插件管理器实测用 `github:Supercell023/dsh-flowglass#v0.8.1` 安装时缺少 `lib/index.js`，会报 `failed to import: ENOENT`。请优先使用上面的 release tarball；该 tarball 已在本机 0.3.0-rc.2 中成功安装并加载 0.8.1。0.8.x 尚未发布到 npm。
 
 ### 方式一：Harness 插件管理器（推荐）
 
-打开 Harness Web 侧栏的「插件」→「添加插件」，输入以下任一项：
+打开 Harness Web 侧栏的「插件」→「添加插件」，输入或选择以下任一项：
 
 | 输入 | 示例 |
 | --- | --- |
-| npm 包名 | `dsh-flowglass@0.7.4` |
-| GitHub 仓库地址（本 fork） | `https://github.com/Supercell023/dsh-flowglass` |
-| 本地插件目录 | `C:\work\dsh-flowglass` |
-| 本地 tarball | `C:\work\dsh-flowglass-0.7.4.tgz` |
+| 本地 tarball（本 fork 0.8.1，推荐） | `C:\work\dsh-flowglass-0.8.1.tgz` |
+| npm 包名（仅上游 0.7.x / DSH 0.2） | `dsh-flowglass@0.7.4` |
+| GitHub 仓库规格（仅上游旧版） | `github:Iwctwbh/dsh-flowglass#v0.7.4` |
+| 本地插件目录（仅从源码构建的目录） | `C:\work\dsh-flowglass` |
 
 点击「安装」，安装完成后选择「启用」。插件管理器会先读取包的名称、版本和说明，再执行安装；本地插件代码会以当前用户权限运行，请只安装可信来源。
 
 ### 方式二：命令行
 
 ```powershell
-# npm，推荐固定版本
+# 本地 tarball（本 fork 0.8.1，DSH 0.3 推荐）
+dsh plugin --profile web add C:\work\dsh-flowglass-0.8.1.tgz
+
+# 以下为上游 0.7.x（DSH 0.2）示例
 dsh plugin --profile web add dsh-flowglass@0.7.4
-
-# GitHub，建议固定 tag 或 commit
 dsh plugin --profile web add github:Iwctwbh/dsh-flowglass#v0.7.4
-
-# 本地目录或 tarball
 dsh plugin --profile web add C:\work\dsh-flowglass
-dsh plugin --profile web add C:\work\dsh-flowglass-0.7.4.tgz
 ```
 
 升级或卸载：
