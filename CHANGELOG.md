@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 - 2026-12-17
+
+- 适配 DeepSeek Harness `0.3.0-rc.2`：peer 依赖增加 `>=0.3.0-rc.2 <0.4.0-0`（typert-protocol / client-ui-primitives），声明 `engines.dsh`，React peer 允许 19；在 DSH 0.3.0-rc.2 宿主中重新构建并验证。
+- 新增「诊断快照」v2（`flowglass-diagnostic/2`）：为节点带上脱敏后的参数/结果/失败信息、重试链、可选 usage 与会话账本（`flowglass-ledger/1`）。输出有节点预算、单字段字符上限与 FNV-1a 完整性哈希；对私钥、JWT、Bearer、常见 API key、密码赋值、邮箱与手机号做确定性遮蔽。原「导出」按钮与 `flowglass-diagnostic/1` 保持兼容。
+- 安全审计记录与后续待办见 [安全审计](docs/security-audit-0.8.md)；功能调研与依据见 [Agent 可观测性调研](docs/agent-observability-0.8.md)。未声称修复全部审计项。
 
 - 新版 Harness 从右侧栏「开始」页或「更多工具」打开流镜，原生右侧栏接管后移除左侧重复入口；补齐 guide 条目的稳定 ID，兼容菜单固定/取消固定。
 - 修复旧宿主回退入口在新版侧栏容器下被追加到头像下方的问题，并保留重渲染恢复和插件卸载清理。

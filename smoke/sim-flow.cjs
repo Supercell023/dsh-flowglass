@@ -1088,6 +1088,32 @@ const countCards = (html, marker) => (html.match(new RegExp(marker.replace(/[.*+
   cachedRules = await h({ action: 'ftoggle-rule', fields: { __el: { index: '0' } }, state: cachedRules.state, root: ROOT, session: 's-default-presentation-rules' })
   check('展示规则变化不被durable缓存遮蔽', !cachedRules.html.includes('<span class="fl-name">Git status</span>') && cachedRules.html.includes('<span class="fl-name">pwsh</span>'))
 
+  // ================= 诊断快照 v2 / 用量账本 / 敏感文本默认遮蔽 =================
+  let diagView = await h({ action: '', fields: {}, state: null, root: ROOT, session: 's-retry-ok' })
+  check('流镜工具栏提供诊断快照按钮', diagView.html.includes('data-flow-diagnostic="1"') && diagView.html.includes('诊断快照'))
+  let diag = await h({ action: 'fdiagnostic', fields: {}, state: diagView.state, root: ROOT, session: 's-retry-ok' })
+  check('fdiagnostic 返回 schema v2 诊断快照', diag.ok && diag.flowDiagnostic && diag.flowDiagnostic.schema === 'flowglass-diagnostic/2' && diag.flowDiagnostic.version === '0.8.0')
+  check('诊断快照带完整性摘要和范围声明', /^[0-9a-f]{8}$/.test(diag.flowDiagnostic.integrity.hash) && diag.flowDiagnostic.integrity.algorithm === 'fnv1a-32' && diag.flowDiagnostic.scope.includes('当前会话'))
+  check('诊断快照保留重试链与起跳时间', diag.flowDiagnostic.nodes.some((n) => Array.isArray(n.retries) && n.retries.length >= 1 && n.retries[0].delayMs === 500 && n.retries[0].startedAt === 7521))
+  let mainView = await h({ action: '', fields: {}, state: null, root: ROOT, session: 's-main' })
+  let mainDiag = await h({ action: 'fdiagnostic', fields: {}, state: mainView.state, root: ROOT, session: 's-main' })
+  check('快照记录工具输入输出与状态并保持 seq 顺序', mainDiag.flowDiagnostic.nodes.some((n) => n.kind === 'call' && n.name && typeof n.arguments === 'string' && typeof n.result === 'string' && n.status) && mainDiag.flowDiagnostic.nodes.every((n, i, all) => i === 0 || all[i - 1].seq <= n.seq))
+  check('用量账本汇总全部观察到的令牌并有按模型/轮次分桶', diag.flowDiagnostic.ledger.schema === 'flowglass-ledger/1' && diag.flowDiagnostic.ledger.totals.outputTokens > 0 && diag.flowDiagnostic.ledger.byModel.length > 0 && diag.flowDiagnostic.ledger.byTurn.length > 0)
+  check('快照默认不含未遮蔽的正文时仍保留 hash 与生成时间', !!diag.flowDiagnostic.generatedAt && diag.flowDiagnostic.redaction.applied === true)
+  SESSIONS['s-diag-secrets'] = [
+    { seq: 1, time: 1000, type: 'user/message', data: { content: [{ type: 'text', text: '联系 alice@example.com' }] } },
+    { seq: 2, time: 1100, type: 'tool/call', data: { turn: 1, step: 1, name: 'pwsh', arguments: 'password=supersecret-value api_key=sk-1234567890abcdef', callId: 'c1' } },
+    { seq: 3, time: 1200, type: 'tool/result', data: { message: { toolCallId: 'c1', content: [{ type: 'text', text: 'token=abcdef123456789 call 13800138000' }] } } },
+    { seq: 4, time: 1300, type: 'assistant/message', data: { turn: 1, step: 1, message: { content: [{ type: 'text', text: 'mail bob@example.org with sk-abcdefghijklmnop' }] }, stream: [], usage: { inputTokens: 100, outputTokens: 20, cacheReadTokens: 30 } } },
+  ]
+  let secretView = await h({ action: '', fields: {}, state: null, root: ROOT, session: 's-diag-secrets' })
+  let secretDiag = await h({ action: 'fdiagnostic', fields: {}, state: secretView.state, root: ROOT, session: 's-diag-secrets' })
+  const serializedSecretDiag = JSON.stringify(secretDiag.flowDiagnostic)
+  check('诊断快照默认遮蔽邮箱、密钥、令牌、手机号且原值不出现在快照 JSON 中', secretDiag.ok && !serializedSecretDiag.includes('alice@example.com') && !serializedSecretDiag.includes('supersecret-value') && !serializedSecretDiag.includes('sk-1234567890abcdef') && !serializedSecretDiag.includes('abcdef123456789') && !serializedSecretDiag.includes('13800138000') && !serializedSecretDiag.includes('bob@example.org') && !serializedSecretDiag.includes('sk-abcdefghijklmnop'))
+  check('遮蔽保留占位符与计数', secretDiag.flowDiagnostic.redaction.total >= 5 && secretDiag.flowDiagnostic.redaction.counts.credential_assignment >= 2 && secretDiag.flowDiagnostic.redaction.counts.email >= 2 && serializedSecretDiag.includes('[已遮蔽:email:#1]'))
+  check('详细 usage 字段被保留并汇总到账本的 usageByField', secretDiag.flowDiagnostic.nodes.some((n) => n.kind === 'msg' && n.usage && n.usage.inputTokens === 100) && secretDiag.flowDiagnostic.ledger.totals.usageByField.inputTokens === 100 && secretDiag.flowDiagnostic.ledger.totals.usageByField.cacheReadTokens === 30 && secretDiag.flowDiagnostic.ledger.totals.outputTokens === 20)
+  check('诊断快照不执行任何写入/控制动作并返回可继续渲染的状态', secretDiag.ok && secretDiag.html.includes('data-flow') && secretDiag.state && secretDiag.state.sid === 's-diag-secrets')
+
   console.log(failures ? ('\n共 ' + failures + ' 项失败') : '\n全部通过')
   process.exit(failures ? 1 : 0)
 })().catch((e) => { console.error('仿真异常:', e); process.exit(2) })

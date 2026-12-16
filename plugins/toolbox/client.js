@@ -5228,6 +5228,30 @@ return {
         anchor.href = url; anchor.download = 'flowglass-' + Date.now() + '.' + format; anchor.click()
         ctx.timeout(() => URL.revokeObjectURL(url), 1000)
       }
+      const downloadFlowDiagnostic = async (button) => {
+        const flow = panelRef.current && panelRef.current.querySelector('[data-flow]')
+        if (!flow) return
+        const sid = flow.getAttribute('data-flow-scope') || flowScope()
+        if (!sid) { setFlowUiNotice('当前没有可导出的会话'); return }
+        if (button && button.disabled) return
+        if (button) button.disabled = true
+        try {
+          const response = await host.call(RT.rpc('panel'), {
+            tool: 'flow', action: 'fdiagnostic', fields: { __el: {} },
+            state: { sid, home: sid, live: false, follow: false, zoom: false }, root: currentCwd || undefined, session: sid,
+          })
+          if (!response || !response.ok || !response.flowDiagnostic) throw new Error((response && response.error) || '诊断快照不可用')
+          const diagnostic = response.flowDiagnostic
+          const url = URL.createObjectURL(new Blob([JSON.stringify(diagnostic, null, 2)], { type: 'application/json;charset=utf-8' }))
+          const anchor = document.createElement('a')
+          anchor.href = url
+          anchor.download = 'flowglass-diagnostic-' + String(sid).replace(/[^\w-]/g, '').slice(0, 60) + '-' + Date.now() + '.json'
+          anchor.click()
+          ctx.timeout(() => URL.revokeObjectURL(url), 1500)
+          setFlowUiNotice('已导出诊断快照 v2：' + diagnostic.nodes.length + ' 个节点，' + ((diagnostic.redaction && diagnostic.redaction.total) || 0) + ' 处敏感文本已遮蔽。')
+        } catch (e) { setFlowUiNotice('诊断快照导出失败：' + String((e && e.message) || e)) }
+        finally { if (button) button.disabled = false }
+      }
       function onPanelClick(e) {
         if (!active) return
         const t = e.target
@@ -5250,6 +5274,7 @@ return {
           }
           if (t.closest('[data-flow-bookmarks]')) { e.preventDefault(); setFlowWorkbench({ mode: 'bookmarks' }); return }
           if (t.closest('[data-flow-export]')) { e.preventDefault(); prepareFlowExport(); return }
+          if (t.closest('[data-flow-diagnostic]')) { e.preventDefault(); void downloadFlowDiagnostic(t.closest('[data-flow-diagnostic]')); return }
           if (t.closest('[data-flow-compare-preview]')) { e.preventDefault(); prepareFlowConclusions(); return }
           if (t.closest('[data-action="fsearch-clear"]')) {
             const box = panelRef.current

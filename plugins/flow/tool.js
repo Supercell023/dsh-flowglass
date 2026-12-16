@@ -480,7 +480,7 @@ return {
             runDur: Math.max(0, ev.time - (stepStarts[k] != null ? stepStarts[k] : (stream.firstAt != null ? stream.firstAt : ev.time))),
             preview: oneLine(finalText, 110) || (stream.toolCall ? '（工具调用）' : (stream.reasoning ? oneLine(stream.reasoning, 110) : '（工具调用）')),
             full: finalText || stream.text || stream.reasoning,
-            tok: u ? (u.outputTokens || 0) : null, route: msgRoute || route,
+            tok: u ? (u.outputTokens || 0) : null, usage: u && typeof u === 'object' ? u : null, route: msgRoute || route,
             streaming: false, settled: true,
             interrupted: data.interrupted === true,
             finishKind: stream.finishKind || (data.interrupted === true ? 'interrupted' : ''),
@@ -530,7 +530,7 @@ return {
             attemptId: a.attemptId, akey: 'assistant-attempt:' + a.attemptId, finalSeq: null,
             runStart: stepStarts[k] != null ? stepStarts[k] : (a.firstAt != null ? a.firstAt : Date.now()),
             preview: '', full: a.text || a.reasoning,
-            tok: null, route, streaming: true, settled: false,
+            tok: null, usage: a.usage && typeof a.usage === 'object' ? a.usage : null, route, streaming: true, settled: false,
             finishKind: a.finishKind, failCode: a.failCode || '', failMsg: a.failMsg || '',
           }
           const endedAt = stepEnds[k] != null ? stepEnds[k]
@@ -705,7 +705,7 @@ return {
 
     const syncStatusHtml = (st) => '<span class="fl-sync-status' + (st.live ? '' : ' is-paused') + '" data-flow-sync-state="' + (st.live ? 'live' : 'paused') + '">' + (st.live ? '已同步' : '已暂停同步') + '</span>'
     const toolbarMoreHtml = (st, help, technical) => '<details class="fl-toolbar-more" data-flow-disclosure="more"><summary>更多</summary><div class="fl-toolbar-menu">' +
-      '<button type="button" class="tb-btn tb-btn-sm" data-flow-bookmarks="1">标记</button><button type="button" class="tb-btn tb-btn-sm" data-flow-export="1">导出</button>' +
+      '<button type="button" class="tb-btn tb-btn-sm" data-flow-bookmarks="1">标记</button><button type="button" class="tb-btn tb-btn-sm" data-flow-export="1">导出</button><button type="button" class="tb-btn tb-btn-sm" data-flow-diagnostic="1" title="导出诊断快照 v2（默认遮蔽敏感文本，不含自动执行）">诊断快照</button>' +
       (st.zoom ? '<button type="button" class="tb-btn tb-btn-sm" data-flow-compare-preview="1">比较所选结论</button>' : '') +
       '<button type="button" class="tb-btn tb-btn-sm" data-action="refresh">立即刷新</button>' +
       '<button type="button" class="tb-chip" data-action="toggle-live" aria-pressed="' + (st.live ? 'true' : 'false') + '">' + (st.live ? '暂停自动同步' : '恢复自动同步') + '</button>' +
@@ -1625,7 +1625,7 @@ return {
         '<span class="fl-session-title">' + esc(nearMode ? selectedTitle : oneLine((activeRun && activeRun.prompt) || inferredFleetPrompt || '并发执行过程', 56)) + '</span>' +
         (!nearMode && selectedCard ? '<button type="button" class="tb-btn tb-btn-sm" data-action="fzoom-focus-current">查看选中分支</button>' : '') +
         '<button type="button" class="tb-btn tb-btn-sm tb-btn-primary" data-action="fzoom-composer" aria-expanded="' + (st.zoomComposerOpen ? 'true' : 'false') + '">' + (continueCurrentGroup ? '继续任务' : '创建并发任务') + '</button>' +
-        '<button type="button" class="tb-btn tb-btn-sm" data-flow-bookmarks="1">标记</button><button type="button" class="tb-btn tb-btn-sm" data-flow-export="1">导出</button>' +
+        '<button type="button" class="tb-btn tb-btn-sm" data-flow-bookmarks="1">标记</button><button type="button" class="tb-btn tb-btn-sm" data-flow-export="1">导出</button><button type="button" class="tb-btn tb-btn-sm" data-flow-diagnostic="1" title="导出诊断快照 v2（默认遮蔽敏感文本，不含自动执行）">诊断快照</button>' +
         (!nearMode ? '<button type="button" class="tb-btn tb-btn-sm" data-flow-compare-preview="1">比较所选结论</button>' : '') +
         toolbarMoreHtml(st, zoomHelp, 'Session ' + sid + ' · ' + total + ' 个会话') + '</div>')
       if (nearFlow) parts.push(queryToolbarHtml(st, nearFlow.selection, nearFlow.events))
@@ -2081,7 +2081,7 @@ return {
         '<span class="fl-execution-status' + (errors ? ' has-errors' : '') + '">' + executionStatus + '</span>' + (replaying ? '' : syncStatusHtml(st)) + '</div>')
       parts.push('<div class="tb-row fl-toolbar"><span class="fl-session-title">' + esc(sessionTitle) + '</span>' +
         (flowPreferencesOf(st).zoomEnabled && !replaying ? '<button type="button" class="tb-btn tb-btn-sm" data-action="fzoom">并发任务</button>' : '') +
-        '<button type="button" class="tb-btn tb-btn-sm" data-flow-bookmarks="1">标记</button><button type="button" class="tb-btn tb-btn-sm" data-flow-export="1">导出</button>' +
+        '<button type="button" class="tb-btn tb-btn-sm" data-flow-bookmarks="1">标记</button><button type="button" class="tb-btn tb-btn-sm" data-flow-export="1">导出</button><button type="button" class="tb-btn tb-btn-sm" data-flow-diagnostic="1" title="导出诊断快照 v2（默认遮蔽敏感文本，不含自动执行）">诊断快照</button>' +
         toolbarMoreHtml(st, help, 'Session ' + sid + ' · ' + items.length + ' 条事件 · ' + nodes.length + ' 个节点') + '</div>')
       parts.push(queryToolbarHtml(st, selection, r.events || []))
       if (errors) parts.push('<button type="button" class="fl-attention tb-chip" data-action="ffilter" data-status="failed">需要关注 · ' + errors + ' 项失败</button>')
@@ -2108,6 +2108,194 @@ return {
       delete st.freshSettings
       parts.push('</div>')
       return parts.join('')
+    }
+
+    // ---- 诊断快照 v2 / 用量账本：只读、默认遮蔽、可校验；不参与任何自动执行 ----
+    const FLOW_DIAGNOSTIC_SCHEMA = 'flowglass-diagnostic/2'
+    const FLOW_DIAGNOSTIC_VERSION = '0.8.0'
+    const FLOW_LEDGER_SCHEMA = 'flowglass-ledger/1'
+    const numericUsageOf = (usage) => {
+      const out = {}
+      if (!usage || typeof usage !== 'object') return out
+      for (const key of Object.keys(usage)) {
+        const n = Number(usage[key])
+        if (Number.isFinite(n) && n >= 0) out[key] = n
+      }
+      return out
+    }
+    const flowFnv1a = (text) => {
+      let hash = 0x811c9dc5
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i)
+        hash = Math.imul(hash, 0x01000193) >>> 0
+      }
+      return ('00000000' + hash.toString(16)).slice(-8)
+    }
+    const maskSensitiveText = (value) => {
+      let text = String(value == null ? '' : value)
+      const counts = {}
+      let total = 0
+      const rules = [
+        ['private_key', /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g],
+        ['jwt', /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g],
+        ['bearer', /\bBearer\s+[A-Za-z0-9._~+\/=-]{8,}/g],
+        ['basic_auth', /\bBasic\s+[A-Za-z0-9+/=]{12,}/g],
+        ['api_key', /\b(?:sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b/g],
+        ['credential_assignment', /\b(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|client[_-]?secret)\s*[:=]\s*["']?[^\s"'<>]{6,}/gi],
+        ['email', /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi],
+        ['phone', /(?<!\d)(?:\+?86[- ]?)?1[3-9]\d{9}(?!\d)/g],
+      ]
+      for (const [type, pattern] of rules) {
+        text = text.replace(pattern, () => {
+          counts[type] = (counts[type] || 0) + 1
+          total++
+          return '[已遮蔽:' + type + ':#' + counts[type] + ']'
+        })
+      }
+      return { text, counts, total }
+    }
+    const buildFlowLedger = (items) => {
+      const list = Array.isArray(items) ? items : []
+      const totals = { nodes: list.length, messages: 0, userMessages: 0, assistantMessages: 0, toolCalls: 0, subagentCalls: 0, toolErrors: 0, retryChainEntries: 0, usageRecords: 0, outputTokens: 0 }
+      const byField = {}
+      const byModel = {}
+      const byTurn = {}
+      const modelOf = (it) => it.route || '(未记录模型)'
+      const turnOf = (it) => it.turn == null ? '(未记录轮次)' : String(it.turn)
+      const turnBucket = (it) => {
+        const key = turnOf(it)
+        return byTurn[key] || (byTurn[key] = { turn: it.turn == null ? null : it.turn, messages: 0, assistantMessages: 0, toolCalls: 0, toolErrors: 0, retryChainEntries: 0, usage: {}, outputTokens: 0 })
+      }
+      for (const it of list) {
+        if (!it) continue
+        const tb = turnBucket(it)
+        if (it.kind === 'call') {
+          totals.toolCalls++
+          tb.toolCalls++
+          if (it.cat === 'subagent') totals.subagentCalls++
+          if (it.status === 'error') { totals.toolErrors++; tb.toolErrors++ }
+        }
+        if (it.kind === 'msg') {
+          totals.messages++
+          tb.messages++
+          if (it.role === 'user') totals.userMessages++
+          if (it.role === 'ai') {
+            totals.assistantMessages++
+            tb.assistantMessages++
+            const m = byModel[modelOf(it)] || (byModel[modelOf(it)] = { model: modelOf(it), messages: 0, usageRecords: 0, outputTokens: 0, usage: {} })
+            m.messages++
+            if (it.tok != null) {
+              const n = Number(it.tok) || 0
+              totals.outputTokens += n
+              m.outputTokens += n
+              tb.outputTokens += n
+            }
+            const usage = numericUsageOf(it.usage)
+            if (Object.keys(usage).length) {
+              totals.usageRecords++
+              m.usageRecords++
+              for (const key of Object.keys(usage)) {
+                byField[key] = (byField[key] || 0) + usage[key]
+                m.usage[key] = (m.usage[key] || 0) + usage[key]
+                tb.usage[key] = (tb.usage[key] || 0) + usage[key]
+              }
+            }
+          }
+        }
+        if (Array.isArray(it.retries) && it.retries.length) {
+          totals.retryChainEntries += it.retries.length
+          tb.retryChainEntries += it.retries.length
+        }
+      }
+      return {
+        schema: FLOW_LEDGER_SCHEMA,
+        note: '仅汇总日志中可观察的 usage 数值；缺失记录不代表没有消耗，也不能作为计费依据。',
+        totals: { ...totals, usageByField: byField },
+        byModel: Object.keys(byModel).map((key) => byModel[key]),
+        byTurn: Object.keys(byTurn).map((key) => byTurn[key]),
+      }
+    }
+    const buildFlowDiagnostic = (items, options) => {
+      const opts = options && typeof options === 'object' ? options : {}
+      const list = Array.isArray(items) ? items : []
+      const maxNodes = Number.isFinite(Number(opts.maxNodes)) ? Math.max(1, Math.min(20000, Math.floor(Number(opts.maxNodes)))) : 2000
+      const included = list.slice(0, maxNodes)
+      const TEXT_LIMIT = 4000
+      const TEXT_BUDGET = 1200000
+      let textBudget = TEXT_BUDGET
+      const redaction = { counts: {}, total: 0 }
+      const clipText = (value, limit) => {
+        const raw = value == null ? '' : String(value)
+        const head = raw.length > 64000 ? raw.slice(0, 64000) : raw
+        const masked = maskSensitiveText(head)
+        for (const key of Object.keys(masked.counts)) redaction.counts[key] = (redaction.counts[key] || 0) + masked.counts[key]
+        redaction.total += masked.total
+        const allow = Math.max(0, Math.min(limit, textBudget))
+        const text = masked.text.slice(0, allow)
+        textBudget -= text.length
+        return { text, truncated: raw.length > text.length, sampledPrefix: raw.length > head.length }
+      }
+      const nodes = included.map((it) => {
+        const row = { id: nodeKeyOf(opts.sessionId || '', it), kind: it.kind, seq: it.seq, time: it.time == null ? null : it.time, turn: it.turn == null ? null : it.turn, step: it.step == null ? null : it.step }
+        if (it.kind === 'call') {
+          row.name = it.name || '?'
+          row.category = it.cat || ''
+          row.status = it.status || 'unknown'
+          row.durationMs = it.dur == null ? null : it.dur
+          const args = clipText(it.argsRaw || '', TEXT_LIMIT)
+          const result = clipText(it.resultText || '', TEXT_LIMIT)
+          row.arguments = args.text
+          row.result = result.text
+          row.argumentsTruncated = args.truncated
+          row.resultTruncated = result.truncated
+          row.resultLength = typeof it.outLen === 'number' ? it.outLen : (it.resultText || '').length
+        } else {
+          row.role = it.role || ''
+          row.status = it.streaming ? 'streaming' : it.failed ? 'failed' : it.abandoned ? 'aborted' : it.interrupted ? 'interrupted' : it.awaitingRetry ? 'awaiting_retry' : 'ok'
+          row.message = clipText(it.full || it.preview || '', TEXT_LIMIT).text
+          row.messageTruncated = (it.full || it.preview || '').length > TEXT_LIMIT
+          row.durationMs = it.runDur == null ? null : it.runDur
+          row.outputTokens = it.tok == null ? null : it.tok
+          row.route = it.route || ''
+          row.attemptId = it.attemptId || ''
+          if (it.finishKind) row.finishKind = it.finishKind
+          if (it.finalSeq != null) row.finalSeq = it.finalSeq
+          if (it.interrupted) row.interrupted = true
+          if (it.abandoned) row.abandoned = true
+          if (it.awaitingRetry) row.awaitingRetry = true
+          const usage = numericUsageOf(it.usage)
+          if (Object.keys(usage).length) row.usage = usage
+          if (it.failCode) row.failCode = it.failCode
+          if (it.failMsg) row.failMessage = clipText(it.failMsg, 1000).text
+        }
+        if (Array.isArray(it.retries) && it.retries.length) {
+          row.retries = it.retries.map((r) => ({ retry: r.retry == null ? null : r.retry, maxRetries: r.maxRetries == null ? null : r.maxRetries, delayMs: r.delayMs == null ? null : r.delayMs, code: r.code || '', message: clipText(r.message || '', 1000).text, scheduledAt: r.time == null ? null : r.time, startedAt: r.startedAt || null }))
+        }
+        return row
+      })
+      const ledger = buildFlowLedger(list)
+      const result = {
+        schema: FLOW_DIAGNOSTIC_SCHEMA,
+        generator: 'flowglass',
+        version: String(opts.version || FLOW_DIAGNOSTIC_VERSION),
+        generatedAt: opts.generatedAt || new Date().toISOString(),
+        sessionId: opts.sessionId || '',
+        replaySeq: opts.replaySeq == null ? null : opts.replaySeq,
+        scope: '当前会话已加载事件；只反映日志中可观察的结构与内容',
+        totals: ledger.totals,
+        nodes,
+        ledger,
+        redaction: {
+          applied: true,
+          total: redaction.total,
+          counts: redaction.counts,
+          note: '模式匹配、非完整 DLP；不保证覆盖全部密钥或个人信息。原文仍只保存在本机会话日志中，本快照未上传到任何地方。',
+        },
+        limits: { maxNodes, included: nodes.length, total: list.length, truncated: list.length > nodes.length, textLimit: TEXT_LIMIT, textBudget: TEXT_BUDGET },
+        disclaimer: '诊断快照记录可观察的调用、结果、重试和用量，不给因果或责任归因，不自动修改或重跑任何节点。',
+      }
+      result.integrity = { algorithm: 'fnv1a-32', hash: flowFnv1a(JSON.stringify(result)), covers: '除本字段外的整个快照对象' }
+      return result
     }
 
     const handler = async ({ action, fields, state, session, live }) => {
@@ -2251,6 +2439,7 @@ return {
       if (!st.sid) st.sid = home
       let navigateSession = null
       let flowContext = null
+      let flowDiagnostic = null
       let zoomRelay = null
       // live 叠加层归一：只接受属于当前查看会话的窗快照（钻取到子会话时忽略）；
       // attempts = 在途 attempt；settled = 最近结算 attempt 的 firstSeq（UI 连续性）。
@@ -2556,6 +2745,12 @@ return {
         st.settings = true
         st.ruleNotice = '已清空显示规则'
       }
+      else if (action === 'fdiagnostic') {
+        const r = await readLog(st.sid)
+        const items = parseItems(replayEventsOf(r.events || [], st), st.replaySeq == null ? liveOverlay : null)
+        flowDiagnostic = buildFlowDiagnostic(items, { sessionId: st.sid, replaySeq: st.replaySeq, version: FLOW_DIAGNOSTIC_VERSION, generatedAt: new Date().toISOString() })
+        st.flowNotice = '诊断快照已生成：' + flowDiagnostic.totals.nodes + ' 个节点，' + (flowDiagnostic.redaction.total || 0) + ' 处敏感文本已遮蔽。'
+      }
       else if (action === 'fmore') st.limit = Math.min(100000, Number(st.limit) + 60)
       else if (action === 'fcontext' && typeof el.seqs === 'string') {
         const seqs = el.seqs.split(',').map((v) => Number(v)).filter((v) => Number.isFinite(v))
@@ -2599,7 +2794,7 @@ return {
       try {
         const html = await render(st, sid, liveOverlay)
         if (st.replaySeq != null) navigateSession = undefined
-        return { ok: true, html, state: wireState(), navigateSession, flowContext, zoomRelay }
+        return { ok: true, html, state: wireState(), navigateSession, flowContext, zoomRelay, flowDiagnostic }
       } catch (e) {
         return { ok: false, error: String((e && e.message) || e), html: '', state: wireState() }
       }

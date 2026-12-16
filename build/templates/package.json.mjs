@@ -14,7 +14,7 @@ export const renderPackageJson = ({ packageName, version, description, bundleId,
   },
   repository: {
     type: 'git',
-    url: 'https://github.com/Iwctwbh/dsh-flowglass.git',
+    url: 'https://github.com/Supercell023/dsh-flowglass.git',
     ...(repositoryDirectory ? { directory: repositoryDirectory } : {}),
   },
   license: 'MIT',
@@ -47,18 +47,18 @@ export const renderPackageJson = ({ packageName, version, description, bundleId,
     },
   },
   files: ['lib/**', 'manifest.json', 'BUILDINFO.json', 'cordis.patch.yml', 'README.md', 'LICENSE'],
-  engines: { node: '>=22.19' },
+  engines: { node: '>=22.19', ...(bundleId === 'flow' ? { dsh: '>=0.3.0-rc.2 <0.4.0-0' } : {}) },
   peerDependencies: {
     // Host 半的 lib/index.js 直接 import 该协议包（TypertRemoteService/Remote），
-    // 由宿主 Harness 提供实体；Flowglass 已核对 0.2.0-rc.2 的接入面。
-    '@deepseek-ai/dsh-typert-protocol': '^0.1.5-rc.1 || ^0.1.6-alpha.2 || ^0.1.7-alpha.2' + (bundleId === 'flow' ? ' || ^0.2.0-rc.2' : ''),
+    // 由宿主 Harness 提供实体；Flowglass 已核对 0.3.0-rc.2 的接入面。
+    '@deepseek-ai/dsh-typert-protocol': '^0.1.5-rc.1 || ^0.1.6-alpha.2 || ^0.1.7-alpha.2' + (bundleId === 'flow' ? ' || ^0.2.0-rc.2 || >=0.3.0-rc.2 <0.4.0-0' : ''),
     ...(hasModelTools ? { '@deepseek-ai/dsh-tools': '^0.1.5-rc.1 || ^0.1.6-alpha.2 || ^0.1.7-alpha.2' } : {}),
     ...(bundleId === 'flow' ? {
-      '@deepseek-ai/dsh-client-ui-primitives': '^0.1.5-rc.1 || ^0.1.6-alpha.2 || ^0.1.7-alpha.2 || ^0.2.0-rc.2',
+      '@deepseek-ai/dsh-client-ui-primitives': '^0.1.5-rc.1 || ^0.1.6-alpha.2 || ^0.1.7-alpha.2 || ^0.2.0-rc.2 || >=0.3.0-rc.2 <0.4.0-0',
       'dsh-better-sidebar': '>=0.19.0',
-      'react-dom': '^18.3.1',
+      'react-dom': '^18.3.1 || ^19.0.0',
     } : {}),
-    react: '^18.3.1',
+    react: bundleId === 'flow' ? '^18.3.1 || ^19.0.0' : '^18.3.1',
   },
   ...(bundleId === 'flow' ? {
     peerDependenciesMeta: {
